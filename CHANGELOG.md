@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.1
+
+- roost can back up your library to a folder you choose, such as one in
+  iCloud Drive, so what you kept survives after you clear your bookmarks
+  on X. Choose Back up to a folder… under Backup in Settings, and roost
+  makes a copy straight away and another after each sync. The copy holds
+  your posts, collections, notes and highlights, but not images or videos.
+  roost keeps one copy a day, replaced by later syncs that day, and the
+  14 most recent. Choose another folder… sends later copies elsewhere
+  and leaves the earlier ones where they are. Stop backing up turns
+  backups off.
+- If a backup after a sync fails, roost doesn't tell you, and roost can't
+  restore from a backup yet.
+
 ## 0.3.0
 
 - roost keeps articles written on X. A post that publishes one shows the
