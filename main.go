@@ -529,6 +529,50 @@ func (l *Library) Export(choose bool) (export.Result, error) {
 	return res, s.SaveSettings(settings)
 }
 
+// ChooseBackupDir asks for a folder to back the library up to after each
+// sync, saves it and backs up straight away. It returns the folder, or ""
+// when cancelled.
+func (l *Library) ChooseBackupDir() (string, error) {
+	s, err := l.store()
+	if err != nil {
+		return "", err
+	}
+	settings, err := s.Settings()
+	if err != nil {
+		return "", err
+	}
+	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+		Parent:            l.main,
+		Title:             "Back up the library",
+		Message:           "Choose a folder, such as one in iCloud Drive. roost saves a copy of its library there after each sync.",
+		ButtonLabel:       "Back Up",
+		Directory:         true,
+		CreateDirectories: true,
+		DefaultPath:       settings.BackupDir,
+	})
+	if err != nil || len(paths) == 0 {
+		return "", err
+	}
+	settings.BackupDir = paths[0]
+	if err := s.SaveSettings(settings); err != nil {
+		return "", err
+	}
+	return settings.BackupDir, l.backUp(s)
+}
+
+// backUp copies the library into the user's backup folder, if they chose
+// one, and drops the oldest copies there.
+func (l *Library) backUp(s *store.Store) error {
+	settings, err := s.Settings()
+	if err != nil || settings.BackupDir == "" {
+		return err
+	}
+	if _, err := s.Backup(settings.BackupDir, time.Now()); err != nil {
+		return fmt.Errorf("back up the library: %w", err)
+	}
+	return store.PruneBackups(settings.BackupDir)
+}
+
 // ShareCollection asks where to save one collection as a Markdown file and
 // optionally includes its private notes. It returns the file's path, or "" when
 // cancelled.
@@ -673,8 +717,13 @@ func (l *Library) startSync(full, background bool) error {
 		})
 		if err != nil {
 			log.Printf("sync: %v", err)
-		} else if background {
-			l.notifySync(s, rec)
+		} else {
+			if err := l.backUp(s); err != nil {
+				log.Printf("backup: %v", err)
+			}
+			if background {
+				l.notifySync(s, rec)
+			}
 		}
 		go l.openPosts()
 		go func() {

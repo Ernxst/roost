@@ -42,6 +42,17 @@ export function SettingsButton() {
     }
   }
 
+  async function chooseBackupDir() {
+    try {
+      if (await Library.chooseBackupDir()) {
+        settings.value = await Library.settings();
+        announce("Backed up the library");
+      }
+    } catch (err) {
+      fail(err);
+    }
+  }
+
   async function open() {
     try {
       [settings.value, usage.value] = await Promise.all([Library.settings(), Library.mediaUsage()]);
@@ -151,6 +162,30 @@ export function SettingsButton() {
                   <input type="checkbox" checked={s.cacheVideos} disabled={saving.value} onChange={(e) => change({ cacheVideos: e.currentTarget.checked })} />
                   <span>Keep videos too</span>
                 </label>
+              </section>
+              <section class="setting">
+                <h3>Backup</h3>
+                <p class="hint">
+                  After each sync, roost saves a copy of its library to a folder, such as one in iCloud Drive: your posts, collections, notes and highlights, without the media. It keeps the last 14 days.
+                </p>
+                <div class="row">
+                  <button class={s.backupDir ? "press quiet" : "press"} disabled={saving.value} onClick={chooseBackupDir}>
+                    {s.backupDir ? "Choose another folder…" : "Back up to a folder…"}
+                  </button>
+                  {s.backupDir && (
+                    <button class="press quiet" disabled={saving.value} onClick={() => change({ backupDir: "" })}>
+                      Stop backing up
+                    </button>
+                  )}
+                </div>
+                {s.backupDir && (
+                  <p class="link-status">
+                    Backing up to{" "}
+                    <button class="path" onClick={() => Library.reveal(s.backupDir)}>
+                      {s.backupDir.replace(/^\/Users\/[^/]+/, "~")}
+                    </button>
+                  </p>
+                )}
               </section>
               <section class="setting">
                 <h3>Markdown export</h3>

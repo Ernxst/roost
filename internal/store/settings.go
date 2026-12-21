@@ -19,6 +19,9 @@ type Settings struct {
 	Notify bool `json:"notify"`
 	// ExportDir is where the last Markdown export went.
 	ExportDir string `json:"exportDir"`
+	// BackupDir is where a copy of the library goes after each sync; empty
+	// turns backups off.
+	BackupDir string `json:"backupDir"`
 }
 
 var defaultSettings = Settings{SyncEvery: 60, Notify: true}

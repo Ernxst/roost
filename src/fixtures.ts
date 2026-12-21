@@ -487,6 +487,7 @@ export function answer(method: string, args: unknown[]): unknown {
         syncEvery: 30,
         notify: true,
         exportDir: fixtureMode === "empty" ? "" : "/Users/aleksandra/Library/Mobile Documents/iCloud~md~obsidian/Documents/Aleksandra-Research-Vault-2026",
+        backupDir: fixtureMode === "empty" ? "" : "/Users/aleksandra/Library/Mobile Documents/com~apple~CloudDocs/Backups/roost",
       };
     case "Library.MediaUsage":
       return fixtureMode === "one" ? { files: 1, bytes: 48_213 } : fixtureMode === "empty" ? { files: 0, bytes: 0 } : { files: 48_213, bytes: 1_234_567_890_123 };
@@ -500,6 +501,8 @@ export function answer(method: string, args: unknown[]): unknown {
       return { id: 10_000 + Math.floor(Math.random() * 1000), tweetId: first, source: second, quote: args[2], note: "", createdAt: new Date().toISOString() } as Highlight;
     case "Library.Export":
       return { dir: "/Users/aleksandra/Library/Mobile Documents/iCloud~md~obsidian/Documents/Aleksandra-Research-Vault-2026/roost", notes: library.length, media: 48_213 };
+    case "Library.ChooseBackupDir":
+      return "/Users/aleksandra/Library/Mobile Documents/com~apple~CloudDocs/Backups/roost";
     case "Library.ShareCollection":
       return "/Users/aleksandra/Desktop/customer-feedback-from-enterprise-onboarding.md";
     case "Library.Import":

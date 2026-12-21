@@ -156,6 +156,7 @@ export interface Settings {
   syncEvery: number;
   notify: boolean;
   exportDir: string;
+  backupDir: string;
 }
 
 export interface Stats {
@@ -232,6 +233,14 @@ export const Library = {
    */
   authors(limit: number): Promise<Author[]> {
     return call("Library.Authors", limit);
+  },
+  /**
+   * ChooseBackupDir asks for a folder to back the library up to after each
+   * sync, saves it and backs up straight away. It returns the folder, or ""
+   * when cancelled.
+   */
+  chooseBackupDir(): Promise<string> {
+    return call("Library.ChooseBackupDir");
   },
   /** Collections lists the user's collections with their bookmark counts. */
   collections(): Promise<Collection[]> {
