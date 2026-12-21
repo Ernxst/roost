@@ -34,6 +34,7 @@ import {
   toggleSelected,
   startSync,
   stats,
+  backUp,
   toggleCollection,
   total,
   view,
@@ -352,6 +353,30 @@ function SyncNotice() {
   );
 }
 
+const dismissedBackupNotice = signal<unknown>(null);
+
+/** A backup that failed, which would otherwise go unnoticed until the copies are needed. */
+function BackupNotice() {
+  const b = stats.value?.lastBackup;
+  if (!b?.error || dismissedBackupNotice.value === b.finishedAt) return null;
+  return (
+    <div class="sync-notice failed" role="alert">
+      <p>{backupFailure(b.error)}</p>
+      <details><summary>Technical details</summary><code>{b.error}</code></details>
+      <button class="press quiet" onClick={backUp}>Try again</button>
+      <button class="press quiet" onClick={() => (dismissedBackupNotice.value = b.finishedAt)}>
+        Dismiss
+      </button>
+    </div>
+  );
+}
+
+function backupFailure(message: string) {
+  if (/no space|disk is full|quota/i.test(message)) return "Backup failed because the backup folder’s disk is full.";
+  if (/permission denied|not permitted|read-only/i.test(message)) return "Backup failed because roost isn’t allowed to write to the backup folder.";
+  return "Backup failed. Check that the backup folder is still there, then try again.";
+}
+
 function syncFailure(message: string) {
   if (/timeout|deadline/i.test(message)) return "Sync failed because X took too long to respond.";
   if (/tls|certificate|handshake/i.test(message)) return "Sync failed because X’s secure connection could not be verified.";
@@ -379,7 +404,10 @@ function Toolbar() {
           Sync
         </button>
       </div>
-      <SyncNotice />
+      <div class="notices">
+        <SyncNotice />
+        <BackupNotice />
+      </div>
     </header>
   );
 }

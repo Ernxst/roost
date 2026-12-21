@@ -126,3 +126,76 @@ func TestPruneBackupsKeepsTheNewestFourteenDays(t *testing.T) {
 		t.Errorf("unrelated file deleted: %v", other)
 	}
 }
+
+func TestLastBackupIsTheNewestBackupToTheChosenFolder(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "lib.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if err := s.SaveSettings(Settings{BackupDir: "/backups/roost"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RecordBackup(Backup{Dir: "/backups/roost", FinishedAt: time.UnixMilli(1000)}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RecordBackup(Backup{Dir: "/backups/roost", FinishedAt: time.UnixMilli(2000), Error: "no space left on device"}); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := s.LastBackup()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := Backup{Dir: "/backups/roost", FinishedAt: time.UnixMilli(2000), Error: "no space left on device"}
+	if got == nil || *got != want {
+		t.Errorf("LastBackup() = %+v, want %+v", got, want)
+	}
+}
+
+func TestLastBackupIgnoresBackupsToAnEarlierFolder(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "lib.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if err := s.RecordBackup(Backup{Dir: "/old/roost", FinishedAt: time.UnixMilli(1000), Error: "permission denied"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveSettings(Settings{BackupDir: "/new/roost"}); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := s.LastBackup()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got != nil {
+		t.Errorf("LastBackup() = %+v, want nil", got)
+	}
+}
+
+func TestLastBackupIsNilWhenBackupsAreOff(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "lib.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if err := s.RecordBackup(Backup{Dir: "/backups/roost", FinishedAt: time.UnixMilli(1000), Error: "permission denied"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveSettings(Settings{BackupDir: ""}); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := s.LastBackup()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got != nil {
+		t.Errorf("LastBackup() = %+v, want nil", got)
+	}
+}

@@ -30,6 +30,9 @@ import (
 // SyncProgress reports each stage of a sync to the page.
 var SyncProgress = mygo.NewEvent[xsync.Progress]("syncProgress")
 
+// BackupFinished reports each backup, so the page can show one that failed.
+var BackupFinished = mygo.NewEvent[store.Backup]("backupFinished")
+
 // ThreadsFound reports how many threads a background pass found, so the page
 // can show them.
 var ThreadsFound = mygo.NewEvent[int]("threadsFound")
@@ -560,17 +563,37 @@ func (l *Library) ChooseBackupDir() (string, error) {
 	return settings.BackupDir, l.backUp(s)
 }
 
+// BackUp copies the library into the backup folder now.
+func (l *Library) BackUp() error {
+	s, err := l.store()
+	if err != nil {
+		return err
+	}
+	return l.backUp(s)
+}
+
 // backUp copies the library into the user's backup folder, if they chose
-// one, and drops the oldest copies there.
+// one, drops the oldest copies there and records how it went.
 func (l *Library) backUp(s *store.Store) error {
 	settings, err := s.Settings()
 	if err != nil || settings.BackupDir == "" {
 		return err
 	}
-	if _, err := s.Backup(settings.BackupDir, time.Now()); err != nil {
-		return fmt.Errorf("back up the library: %w", err)
+	b := store.Backup{Dir: settings.BackupDir}
+	_, err = s.Backup(b.Dir, time.Now())
+	if err == nil {
+		err = store.PruneBackups(b.Dir)
 	}
-	return store.PruneBackups(settings.BackupDir)
+	if err != nil {
+		err = fmt.Errorf("back up the library: %w", err)
+		b.Error = err.Error()
+	}
+	b.FinishedAt = time.Now()
+	if rerr := s.RecordBackup(b); rerr != nil {
+		return errors.Join(err, rerr)
+	}
+	BackupFinished.Broadcast(b)
+	return err
 }
 
 // ShareCollection asks where to save one collection as a Markdown file and

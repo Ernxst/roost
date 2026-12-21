@@ -311,10 +311,14 @@ kbd {
 }
 .ticker.failed { flex: none; color: var(--accent); font-weight: 600; }
 
-.sync-notice {
+.notices {
   position: absolute;
   top: calc(100% + 8px);
   inset-inline: 28px;
+  display: grid;
+  gap: 8px;
+}
+.sync-notice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1378,7 +1382,7 @@ mark { background: var(--highlight); color: inherit; padding: 0 1px; border-radi
   .sync .press { margin-inline-start: auto; }
   .ticker { order: 1; flex: 1 1 100%; white-space: normal; }
   .ticker.failed { flex: 1 1 100%; }
-  .sync-notice { inset-inline: 16px; }
+  .notices { inset-inline: 16px; }
   .feed, .sorter, .revisit, .highlights-view, .wall-view, .dupes-view { padding-inline: 16px; }
   .feed-head h1 { font-size: 34px; }
 }

@@ -33,6 +33,12 @@ export interface AuthorSummary {
   collections: CollectionCount[];
 }
 
+export interface Backup {
+  dir: string;
+  finishedAt: string;
+  error: string;
+}
+
 export interface Bookmark {
   tweet: Tweet;
   note: string;
@@ -165,6 +171,7 @@ export interface Stats {
   unsorted: number;
   toSort: number;
   lastSync: Sync | null;
+  lastBackup: Backup | null;
 }
 
 export interface Suggestion {
@@ -233,6 +240,10 @@ export const Library = {
    */
   authors(limit: number): Promise<Author[]> {
     return call("Library.Authors", limit);
+  },
+  /** BackUp copies the library into the backup folder now. */
+  backUp(): Promise<void> {
+    return call("Library.BackUp");
   },
   /**
    * ChooseBackupDir asks for a folder to back the library up to after each
@@ -400,6 +411,8 @@ export const Library = {
 export const events = {
   /** SyncProgress reports each stage of a sync to the page. */
   syncProgress: event<Progress>("syncProgress"),
+  /** BackupFinished reports each backup, so the page can show one that failed. */
+  backupFinished: event<Backup>("backupFinished"),
   /**
    * ThreadsFound reports how many threads a background pass found, so the page
    * can show them.

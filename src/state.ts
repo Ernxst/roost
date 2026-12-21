@@ -360,7 +360,19 @@ function announceLive(text: string) {
   requestAnimationFrame(() => (announcement.value = text));
 }
 
-let syncRefresh: ReturnType<typeof setTimeout> | undefined;
+/** Backs the library up now; a failure shows in the backup notice. */
+export async function backUp() {
+  try {
+    await Library.backUp();
+    announce("Backed up the library");
+  } catch {
+    announceLive("Backup failed");
+  }
+}
+
+events.backupFinished.on(() => refreshMeta());
+
+let syncRefresh:ReturnType<typeof setTimeout> | undefined;
 events.syncProgress.on((p) => {
   progress.value = p;
   if (p.phase === "reading") {

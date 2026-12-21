@@ -121,6 +121,13 @@ CREATE TABLE vectors (
 	model TEXT NOT NULL,
 	vector BLOB NOT NULL
 );
+`, `
+CREATE TABLE backups (
+	id INTEGER PRIMARY KEY,
+	dir TEXT NOT NULL,
+	finished_at INTEGER NOT NULL,
+	error TEXT NOT NULL DEFAULT ''
+);
 `}
 
 // Open opens the library at path, creating and migrating it as needed.
@@ -769,6 +776,9 @@ type Stats struct {
 	// sorting queue.
 	ToSort   int   `json:"toSort"`
 	LastSync *Sync `json:"lastSync"`
+	// LastBackup is the last backup to the folder in Settings, or nil when
+	// backups are off or none has run there.
+	LastBackup *Backup `json:"lastBackup"`
 }
 
 func (s *Store) Stats() (Stats, error) {
@@ -779,6 +789,9 @@ func (s *Store) Stats() (Stats, error) {
 			count(*) FILTER (WHERE removed_at IS NULL AND aside_at IS NULL AND NOT EXISTS (SELECT 1 FROM collection_items ci WHERE ci.tweet_id = bookmarks.tweet_id))
 		FROM bookmarks`).Scan(&st.Total, &st.Removed, &st.Unsorted, &st.ToSort)
 	if err != nil {
+		return st, err
+	}
+	if st.LastBackup, err = s.LastBackup(); err != nil {
 		return st, err
 	}
 	var r Sync

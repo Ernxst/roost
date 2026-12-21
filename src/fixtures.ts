@@ -318,6 +318,13 @@ function stats(): Stats {
           reachedEnd: true,
           error: "",
         },
+    lastBackup: fixtureMode === "empty"
+      ? null
+      : {
+          dir: "/Users/aleksandra/Library/Mobile Documents/com~apple~CloudDocs/Backups/roost",
+          finishedAt: iso(-2 * 60 * 60 * 1000),
+          error: fixtureMode === "worst" ? "back up the library: open /Users/aleksandra/Library/Mobile Documents/com~apple~CloudDocs/Backups/roost/library-2026-12-21.db.partial: no space left on device" : "",
+        },
   };
 }
 
@@ -501,6 +508,8 @@ export function answer(method: string, args: unknown[]): unknown {
       return { id: 10_000 + Math.floor(Math.random() * 1000), tweetId: first, source: second, quote: args[2], note: "", createdAt: new Date().toISOString() } as Highlight;
     case "Library.Export":
       return { dir: "/Users/aleksandra/Library/Mobile Documents/iCloud~md~obsidian/Documents/Aleksandra-Research-Vault-2026/roost", notes: library.length, media: 48_213 };
+    case "Library.BackUp":
+      return;
     case "Library.ChooseBackupDir":
       return "/Users/aleksandra/Library/Mobile Documents/com~apple~CloudDocs/Backups/roost";
     case "Library.ShareCollection":

@@ -1,6 +1,8 @@
 package store
 
 import (
+	"database/sql"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -43,4 +45,36 @@ func PruneBackups(dir string) error {
 		paths = paths[1:]
 	}
 	return nil
+}
+
+// A Backup is one attempt to back the library up to a folder.
+type Backup struct {
+	Dir        string    `json:"dir"`
+	FinishedAt time.Time `json:"finishedAt"`
+	// Error says why the backup failed; it is empty when the copy was made.
+	Error string `json:"error"`
+}
+
+func (s *Store) RecordBackup(b Backup) error {
+	_, err := s.db.Exec(`INSERT INTO backups (dir, finished_at, error) VALUES (?, ?, ?)`,
+		b.Dir, b.FinishedAt.UnixMilli(), b.Error)
+	return err
+}
+
+// LastBackup is the last backup to the folder in Settings, or nil when
+// backups are off or none has run there.
+func (s *Store) LastBackup() (*Backup, error) {
+	settings, err := s.Settings()
+	if err != nil || settings.BackupDir == "" {
+		return nil, err
+	}
+	b := Backup{Dir: settings.BackupDir}
+	var finished int64
+	err = s.db.QueryRow(`SELECT finished_at, error FROM backups WHERE dir = ? ORDER BY id DESC LIMIT 1`,
+		b.Dir).Scan(&finished, &b.Error)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	b.FinishedAt = time.UnixMilli(finished)
+	return &b, err
 }

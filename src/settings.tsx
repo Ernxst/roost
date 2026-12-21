@@ -1,7 +1,8 @@
 import { useSignal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 import { Library, type MediaUsage, type Result, type Settings } from "./mygo";
-import { announce, count, errorText, fail, syncing, startSync } from "./state";
+import { announce, count, errorText, fail, refreshMeta, stats, syncing, startSync } from "./state";
+import { relative } from "./tweet";
 
 const size = (bytes: number) =>
   bytes < 1e6 ? `${Math.round(bytes / 1e3)} KB` : bytes < 1e9 ? `${(bytes / 1e6).toFixed(0)} MB` : bytes < 1e12 ? `${(bytes / 1e9).toFixed(1)} GB` : `${(bytes / 1e12).toFixed(1)} TB`;
@@ -94,6 +95,7 @@ export function SettingsButton() {
   }
 
   const s = settings.value;
+  const lastBackup = stats.value?.lastBackup;
   return (
     <>
       <button class="add settings-button" onClick={open} aria-keyshortcuts="Meta+,">
@@ -173,7 +175,7 @@ export function SettingsButton() {
                     {s.backupDir ? "Choose another folder…" : "Back up to a folder…"}
                   </button>
                   {s.backupDir && (
-                    <button class="press quiet" disabled={saving.value} onClick={() => change({ backupDir: "" })}>
+                    <button class="press quiet" disabled={saving.value} onClick={() => change({ backupDir: "" }).then(refreshMeta)}>
                       Stop backing up
                     </button>
                   )}
@@ -184,6 +186,7 @@ export function SettingsButton() {
                     <button class="path" onClick={() => Library.reveal(s.backupDir)}>
                       {s.backupDir.replace(/^\/Users\/[^/]+/, "~")}
                     </button>
+                    {lastBackup && (lastBackup.error ? ` · last backup failed ${relative(lastBackup.finishedAt)}` : ` · last backed up ${relative(lastBackup.finishedAt)}`)}
                   </p>
                 )}
               </section>
