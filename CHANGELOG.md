@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.2
+
+- roost tells you when a backup fails. A notice appears under the toolbar
+  saying why in a sentence, such as the backup folder's disk being full
+  or roost not being allowed to write there, with the original error under
+  Technical details. Try again backs up straight away, and Dismiss hides
+  the notice until roost reopens or another backup fails.
+- Under Backup in Settings, the backup folder shows when the last backup
+  there ran, or when it failed.
+- roost can't restore from a backup yet.
+
 ## 0.3.1
 
 - roost can back up your library to a folder you choose, such as one in
